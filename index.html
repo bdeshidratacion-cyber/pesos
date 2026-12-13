@@ -537,6 +537,25 @@ body.xmas .pbx.up .n,body.xmas .pbx.up .t{color:#b5101a!important;font-size:14px
 
 #v-comp{display:flex;flex-direction:column;gap:12px}
 #v-comp[hidden]{display:none!important}
+
+.cx-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cx-seg .cmp-pill{text-align:center}
+.cx-f{display:flex;gap:8px;flex-wrap:wrap}
+.cx-f label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;flex:1 1 160px}
+.cx-f select{font:600 13.5px inherit;font-family:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;text-transform:none}
+.cx-lb{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;display:flex;gap:8px;align-items:center;margin-top:2px}
+.cx-clr{border:0;background:none;color:var(--brand);font:700 11px inherit;font-family:inherit;cursor:pointer;text-transform:none;padding:0}
+.cx-wrap{flex-wrap:wrap;overflow:visible}
+.cx-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.cx-c[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.cx-c[aria-pressed="true"]{background:var(--bg);color:var(--fg);border-color:var(--fg)}
+.cx-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.cx-k{border:1px solid var(--line);border-left:5px solid var(--cc);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.cx-k span{font-size:11.5px;color:var(--muted);font-weight:700}.cx-k b{font-size:20px;font-variant-numeric:tabular-nums}.cx-k em{font-style:normal;font-size:11px;font-weight:700}
+.cx-tab{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.cx-tab th{font-size:10.5px;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.cx-tab th:first-child,.cx-tab td:first-child{text-align:left}
+.cx-tab td{padding:7px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.cx-tab td.now{font-weight:800}.cx-tab small{color:var(--muted)}
 </style>
 </head><body>
 
@@ -709,6 +728,169 @@ function cmpCompute(muestras) {
   pend.sort((a, b) => a.k - b.k || String(a.due || '').localeCompare(String(b.due || '')));
   return { rows, avg, alerts, nUp, nHi, nMiss, pend };
 }
+
+/* 2025-26 por lote (de tu bd 2025-26, misma regla: % por etapa entre 0 % y 5 %) [variedad, lote, fundo, racimos, campo, gasif, aire, cmp, prefrío, frío30] */
+const CMP_LOTE25 = [["ALLISON",5,"YAURILLA",30,0.001051,0.000229,0.000688,0.001959,0.00952,0.021468],["ALLISON",6,"YAURILLA",32,0.001766,0.001527,0.001822,0.003428,0.004353,0.018554],["ALLISON",7,"YAURILLA",46,0.001393,0.001815,0.001255,0.002349,0.00583,0.019333],["ALLISON",8,"YAURILLA",14,0.000417,0.000105,8.3e-05,0.00216,0.008739,0.012669],["ALLISON",9,"YAURILLA",12,0.000867,0.0,0.001226,0.001735,0.003655,0.020598],["APPLAUSE",67,"LA BOLIVAR",48,0.001252,0.001078,0.001236,0.002978,0.008526,0.028077],["AUTUMN CRISP",10,"YAURILLA",46,0.002521,0.001177,0.001759,0.003595,0.004241,null],["AUTUMN CRISP",14,"YAURILLA",62,0.002028,0.001214,0.000874,0.002669,0.003894,null],["AUTUMN CRISP",16,"YAURILLA",83,0.000846,8.8e-05,0.001151,0.001659,0.005728,0.010473],["AUTUMN CRISP",18,"YAURILLA",53,0.000761,0.00021,0.000316,0.001302,0.006226,0.017185],["AUTUMN CRISP",65,"SAN JUAN",24,0.00061,0.000589,0.001877,0.002821,0.012343,0.010013],["AUTUMN CRISP",66,"SAN JUAN",37,0.001917,0.000958,0.001376,0.003722,0.012751,0.012168],["AUTUMN CRISP",73,"LOS BRUJOS",38,0.000286,0.000101,0.005009,0.002427,0.006629,null],["AUTUMN CRISP",75,"LOS BRUJOS",84,0.001555,4.4e-05,0.002838,0.002692,0.004702,null],["AUTUMN CRISP",76,"LOS BRUJOS",67,0.000518,0.000768,0.001477,0.001957,0.009094,null],["AUTUMN CRISP",79,"LOS BRUJOS",14,0.001873,0.001859,0.002995,0.001555,0.006101,null],["AUTUMN CRISP",81,"LOS BRUJOS",16,0.001338,0.000193,0.00041,0.001491,0.003667,null],["BEBOP",282,"LOS BRUJOS",14,0.002698,0.000324,9.1e-05,0.002325,0.005168,0.019493],["CANDY HEARTS",3,"YAURILLA",50,0.001844,0.002041,0.001334,0.003431,0.009003,0.01789],["CANDY HEARTS",91,"YAURILLA",29,0.001473,0.000826,0.001361,0.003776,0.007419,0.014783],["COTTON CANDY",2,"YAURILLA",19,0.001228,0.000247,0.001831,0.00452,0.007856,0.025595],["COTTON CANDY",12,"YAURILLA",51,0.003129,0.001061,0.000989,0.00268,0.009789,0.017377],["COTTON CANDY",61,"YAURILLA",30,0.003401,0.001768,0.001333,0.003117,0.011608,0.021411],["COTTON CANDY",82,"LOS BRUJOS",69,0.005312,0.000699,0.002103,0.002952,0.012399,0.01771],["RED GLOBE",49,"YAURILLA",36,0.001489,0.000543,0.000648,0.001853,0.004639,0.015922],["RED GLOBE",50,"YAURILLA",25,0.002129,0.000543,0.001065,0.002025,0.004819,0.0222],["SABLE SEEDLESS",71,"LOS BRUJOS",101,0.005359,0.001787,0.002175,0.003372,0.011645,0.026095],["SUGRA 49",282,"LOS BRUJOS",33,0.009204,0.001027,0.001396,0.002233,0.00891,0.022251],["SUGRA 57",282,"LOS BRUJOS",41,0.001105,0.000524,0.001119,0.002805,0.008115,0.018342],["TIMPSON",19,"YAURILLA",30,0.001365,0.0,0.000842,0.001868,0.00837,0.022794],["TIMPSON",20,"YAURILLA",24,0.000946,0.00024,0.001191,0.004156,0.003198,0.024109],["TIMPSON",22,"YAURILLA",26,0.001798,0.000621,0.001082,0.002499,0.018367,0.024275],["TIMPSON",24,"YAURILLA",17,0.000262,0.000485,0.000696,0.00295,0.013653,0.019381],["TIMPSON",26,"YAURILLA",15,0.000613,0.00032,0.001794,0.001964,0.00544,0.020246],["TIMPSON",28,"YAURILLA",25,0.001391,0.000527,0.001287,0.004063,0.011406,0.023206],["TIMPSON",30,"YAURILLA",25,0.002376,0.0,0.000655,0.00145,0.007519,0.024704],["TIMPSON",32,"YAURILLA",47,0.00035,0.000431,0.000867,0.003367,0.011039,0.024821],["TIMPSON",35,"YAURILLA",46,0.001801,0.001095,0.001706,0.003125,0.007909,0.02674],["TIMPSON",36,"SAN BARBARA",9,0.000903,0.0,0.000147,0.00216,0.002467,0.04164],["TIMPSON",37,"ORONGO",36,0.001916,0.001493,0.001243,0.003274,0.007334,0.032827],["TIMPSON",38,"ORONGO",56,0.001795,0.002673,0.001977,0.005014,0.006815,0.032728],["TIMPSON",40,"YAURILLA",47,0.002344,0.00095,0.001093,0.003716,0.006958,0.028782],["TIMPSON",74,"LOS BRUJOS",85,0.002741,0.000418,0.000737,0.003764,0.010267,0.022701],["TIMPSON",78,"LOS BRUJOS",16,0.001024,0.00014,0.010334,0.006123,0.006339,0.026828],["TIMPSON",93,"YAURILLA",23,0.000267,0.001073,0.001448,0.003095,0.007478,0.040957]];
+function cmpLotes(muestras) {
+  const g = {};
+  Object.values(muestras).forEach(m => {
+    const v = String(m.variedad || '').trim().toUpperCase(), l = String(m.lote || '').trim(); if (!v || !l) return;
+    const k = v + '|' + l, o = g[k] = g[k] || { v, l, f: m.fundo || '', n: 0, st: [[], [], [], [], []] };
+    m.racimos.forEach(r => { const w = r.w.map(cmpNum); o.n++;
+      for (let i = 0; i < 5; i++) if (w[i] != null && w[i + 1] != null && w[i] > 0) { const p = (w[i] - w[i + 1]) / w[i]; if (p >= 0 && p <= 0.05) o.st[i].push(p); } });
+  });
+  return Object.values(g).map(o => { const st = o.st.map(cmpMean); return Object.assign(o, { st, pk: st.some(x => x != null) ? st.reduce((s, x) => s + (x || 0), 0) : null }); });
+}
+function cmpLoteSec(muestras, H24) {
+  const cur = cmpLotes(muestras).filter(o => o.pk != null);
+  if (!cur.length) return '';
+  const p25 = {}; CMP_LOTE25.forEach(h => { const st = h.slice(4, 9); p25[h[0] + '|' + h[1]] = st.some(x => x != null) ? st.reduce((s, x) => s + (x || 0), 0) : null; });
+  const vord = [...new Set(cur.map(o => o.v))];
+  const items = cur.sort((a, b) => vord.indexOf(a.v) - vord.indexOf(b.v) || Number(a.l) - Number(b.l)).map(o => {
+    const a = H24.rows.find(x => x.v === o.v);
+    return { label: cmpTitle(o.v) + ' · lote ' + o.l, short: cmpShort(o.v) + ' L' + o.l, vals: [a ? a.pk : null, p25[o.v + '|' + o.l] ?? null, o.pk] };
+  });
+  const comp = items.filter(i => i.vals[1] != null), more = comp.filter(i => i.vals[2] > i.vals[1]);
+  return `<section class="cmp-card"><h3>¿Y por lote? <small>mismo lote, de campo a prefrío</small></h3><div class="cmp-leg"><span><i style="background:var(--c24)"></i>2024-25 (variedad)</span><span><i style="background:var(--c25)"></i>2025-26</span><span><i style="background:var(--c26)"></i>2026-27</span></div>
+    <p class="cmp-note">${comp.length ? `<b>${more.length} de ${comp.length}</b> lotes que se repiten pierden más que el año pasado. ` : ''}2024-25 no tiene datos por lote: se muestra el valor de la variedad.<span class="cmp-swipe"> · desliza → para ver todo</span></p>
+    ${cmpColsOne(items, { aria: 'Pérdida de campo a prefrío por lote y campaña' })}</section>`;
+}
+
+/* ===== Comparador: general / por variedad / por lote, con filtros ===== */
+const CX_M = [['pk', 'Campo → Prefrío'], ['0', 'Campo → Recepción'], ['1', 'Gasificado'], ['2', 'Aire forzado'], ['3', 'CMP 4h'], ['4', 'Prefrío'], ['fr', 'Frío 30 días'], ['tot', 'Total con frío 30 d']];
+const CX_ST = ['Recepción', 'Gasificado', 'Aire', 'CMP', 'Prefrío', 'Frío 30d'];
+let cmpX = (() => { try { return Object.assign({ v: 'gen', m: 'pk', c: [1, 1, 1], vars: [], rep: false, ord: 'val', lv: '' }, JSON.parse(localStorage.getItem('cmp_x') || '{}')) } catch (e) { return { v: 'gen', m: 'pk', c: [1, 1, 1], vars: [], rep: false, ord: 'val', lv: '' } } })();
+function cxSave() { try { localStorage.setItem('cmp_x', JSON.stringify(cmpX)) } catch (e) {} }
+
+function cxVal(o, m) {
+  if (!o) return null;
+  if (m === 'pk') return o.pk;
+  if (m === 'fr') return o.fr;
+  if (m === 'tot') return o.pk == null && o.fr == null ? null : (o.pk || 0) + (o.fr || 0);
+  return o.st[+m];
+}
+function cxSt(st, fr) { const pk = st.some(x => x != null) ? st.reduce((s, x) => s + (x || 0), 0) : null; return { st, fr, pk }; }
+
+/* lotes 2026-27 en vivo (misma regla que cmpCompute) */
+function cxLotes26(muestras) {
+  const g = {};
+  Object.values(muestras).forEach(m => {
+    const v = String(m.variedad || '').trim().toUpperCase(), l = String(m.lote || '').trim(); if (!v || !l) return;
+    const k = v + '|' + l, o = g[k] = g[k] || { v, l, f: m.fundo || '', n: 0, s: [[], [], [], [], []], d20: [], d30: [] };
+    m.racimos.forEach(r => {
+      const w = r.w.map(cmpNum); if (w[0] != null) o.n++;
+      for (let i = 0; i < 5; i++) if (w[i] != null && w[i + 1] != null && w[i] > 0) { const p = (w[i] - w[i + 1]) / w[i]; if (p >= 0 && p <= 0.05) o.s[i].push(p); }
+      if (w[7] != null) { if (w[5] != null && w[6] != null && w[5] > 0) o.d20.push((w[5] - w[6]) / w[5]); if (w[6] != null && w[6] > 0) o.d30.push(((w[6] - w[7]) / 2) / w[6]); }
+    });
+  });
+  const out = {};
+  Object.entries(g).forEach(([k, o]) => { out[k] = Object.assign({ v: o.v, l: o.l, f: o.f, n: o.n }, cxSt(o.s.map(cmpMean), o.d20.length && o.d30.length ? cmpMean(o.d20) + cmpMean(o.d30) : null)); });
+  return out;
+}
+
+/* arma la base: por campaña [24,25,26] → variedades y lotes */
+function cxBase(muestras, C, H24, H25) {
+  const V = [{}, {}, {}], Lt = [{}, {}, {}];
+  H24.rows.forEach(r => V[0][r.v] = cxSt(r.st, r.fr));
+  H25.rows.forEach(r => V[1][r.v] = cxSt(r.st, r.fr));
+  C.rows.forEach(r => V[2][r.v] = Object.assign(cxSt(r.st, r.fr), { n: r.n }));
+  CMP_LOTE25.forEach(h => Lt[1][h[0] + '|' + h[1]] = Object.assign({ v: h[0], l: String(h[1]), f: h[2], n: h[3] }, cxSt(h.slice(4, 9), h[9])));
+  Lt[2] = cxLotes26(muestras);
+  const order = [...new Set(C.rows.map(r => r.v).concat(H25.rows.map(r => r.v), H24.rows.map(r => r.v)))];
+  return { V, Lt, order };
+}
+
+function cxChart(items, camps) {
+  const k = camps.length, bw = k === 1 ? 34 : 24, gap = 4, gw = Math.max(78, k * bw + (k - 1) * gap + 34), n = items.length, W = Math.max(n * gw, 300), H = 270, pt = 30, pb = 52;
+  const all = items.flatMap(o => camps.map(j => o.vals[j])).filter(v => v != null);
+  if (!all.length) return '<p class="cmp-empty">Sin datos para este filtro.</p>';
+  const mx = Math.max(...all) * 1.18 || 0.001, sy = v => H - pb - (Math.max(v, 0) / mx) * (H - pb - pt);
+  let s = `<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" class="cmp-axis"/>`;
+  items.forEach((o, i) => {
+    const cx = i * gw + gw / 2, x0 = cx - (bw * k + gap * (k - 1)) / 2;
+    if (i) s += `<line x1="${i * gw}" x2="${i * gw}" y1="${pt}" y2="${H - pb}" class="cmp-sep"/>`;
+    camps.forEach((j, q) => {
+      const v = o.vals[j], x = x0 + q * (bw + gap);
+      if (v == null) { s += `<text x="${x + bw / 2}" y="${H - pb - 5}" text-anchor="middle" class="cmp-na">–</text>`; return; }
+      const y = sy(v);
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${H - pb - y}" rx="4" style="fill:var(--c${['24', '25', '26'][j]})${o.ref && j === 0 ? ';opacity:.55' : ''}"><title>${cmpEsc(o.label)} · ${CMP_CAMPS[j]}: ${cmpPct(v)}</title></rect>`;
+      s += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" class="cmp-cv${j === 2 ? ' now' : ''}">${cmpPct(v)}</text>`;
+    });
+    s += `<text x="${cx}" y="${H - pb + 18}" text-anchor="middle" class="cmp-cl">${cmpEsc(o.short || o.label)}</text>`;
+    const a = o.vals[2], b = o.vals[1];
+    if (a != null && b != null) { const d = a - b; s += `<text x="${cx}" y="${H - pb + 36}" text-anchor="middle" class="cmp-arrow ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${cmpPct(Math.abs(d))}</text>`; }
+    else if (a != null) s += `<text x="${cx}" y="${H - pb + 36}" text-anchor="middle" class="cmp-arrow">nueva</text>`;
+  });
+  return `<div class="cmp-scroll"><svg viewBox="0 0 ${W} ${H}" style="width:${W}px" role="img" aria-label="Comparación por campaña">${s}</svg></div>`;
+}
+
+function cxTable(items, camps, first, extra) {
+  return `<div class="cmp-tw"><table class="cx-tab"><thead><tr><th>${first}</th>${camps.map(j => `<th><i class="cx-dot" style="background:var(--c${['24', '25', '26'][j]})"></i>${CMP_CAMPS[j]}</th>`).join('')}<th>Δ vs 25-26</th>${extra ? '<th>Racimos</th>' : ''}</tr></thead><tbody>
+  ${items.map(o => { const a = o.vals[2], b = o.vals[1], d = a != null && b != null ? a - b : null;
+    return `<tr><td>${cmpEsc(o.label)}</td>${camps.map(j => `<td class="${j === 2 ? 'now' : ''}">${cmpPct(o.vals[j])}${o.ref && j === 0 && o.vals[0] != null ? '<small>*</small>' : ''}</td>`).join('')}<td class="${d == null ? '' : d > 0 ? 'cmp-ru' : 'cmp-gd'}">${d == null ? '–' : (d > 0 ? '▲ ' : '▼ ') + cmpPct(Math.abs(d))}</td>${extra ? `<td><small>${o.n25 ?? '–'} / ${o.n26 ?? '–'}</small></td>` : ''}</tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+
+function cxRender(box, B) {
+  const X = cmpX, camps = [0, 1, 2].filter(j => X.c[j]), selV = X.vars.length ? X.vars : B.order, mName = CX_M.find(m => m[0] === X.m)[1];
+  const pill = (attr, val, on, txt) => `<button type="button" class="cmp-pill" data-${attr}="${cmpEsc(val)}" aria-pressed="${on}">${txt}</button>`;
+  let h = `<h3>Comparador de campañas <small>elige qué ver</small></h3>
+  <div class="cx-seg">${[['gen', 'General'], ['var', 'Por variedad'], ['lote', 'Por lote']].map(([k, t]) => pill('xv', k, X.v === k, t)).join('')}</div>
+  <div class="cx-f"><label>Qué comparar<select data-xm>${(X.v === 'gen' ? CX_M.filter(m => m[0] === 'pk' || m[0] === 'tot') : CX_M).map(([k, t]) => `<option value="${k}"${X.m === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+  ${X.v !== 'gen' ? `<label>Ordenar<select data-xo>${[['val', 'Mayor pérdida 26-27'], ['dif', 'Más subió vs 25-26'], ['nom', 'Por nombre']].map(([k, t]) => `<option value="${k}"${X.ord === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</div>
+  <div class="cx-lb">Campañas</div><div class="cmp-pills">${CMP_CAMPS.map((c, j) => `<button type="button" class="cmp-pill cx-c" data-xc="${j}" aria-pressed="${!!X.c[j]}"><i class="cx-dot" style="background:var(--c${['24', '25', '26'][j]})"></i>${c}</button>`).join('')}</div>
+  <div class="cx-lb">Variedades ${X.vars.length ? `<button type="button" class="cx-clr" data-xclr>ver todas</button>` : ''}</div>
+  <div class="cmp-pills">${pill('xvar', '*', !X.vars.length, 'Todas')}${B.order.map(v => pill('xvar', v, X.vars.includes(v), cmpTitle(v))).join('')}</div>`;
+  if (X.v === 'lote') h += `<div class="cmp-pills">${pill('xrep', '0', !X.rep, 'Todos los lotes')}${pill('xrep', '1', X.rep, 'Solo los que se repiten')}</div>`;
+
+  let items = [], first = 'Variedad', extra = false, note = '', cxOnlyStages = false;
+  if (X.v === 'gen') {
+    const avg = (j, f) => cmpMean(selV.map(v => B.V[j][v]).filter(Boolean).map(f));
+    items = CX_ST.map((t, k) => ({ label: t, vals: [0, 1, 2].map(j => avg(j, o => k < 5 ? o.st[k] : o.fr)) }));
+    const tot = [0, 1, 2].map(j => { const p = items.slice(0, 5).map(i => i.vals[j]); return p.some(x => x != null) ? p.reduce((s, x) => s + (x || 0), 0) : null; });
+    const all = [0, 1, 2].map(j => tot[j] == null && items[5].vals[j] == null ? null : (tot[j] || 0) + (items[5].vals[j] || 0));
+    items.push({ label: 'Campo → Prefrío', short: 'Campo→Pref.', vals: tot });
+    if (X.m === 'tot') items.push({ label: 'Total con frío', short: 'Total', vals: all });
+    const kp = X.m === 'tot' ? all : tot;
+    h += `<div class="cx-kpi">${camps.map(j => `<div class="cx-k" style="--cc:var(--c${['24', '25', '26'][j]})"><span>${CMP_CAMPS[j]}</span><b>${cmpPct(kp[j])}</b>${j === 2 && kp[1] != null && kp[2] != null ? `<em class="${kp[2] > kp[1] ? 'cmp-ru' : 'cmp-gd'}">${kp[2] > kp[1] ? '▲' : '▼'} ${cmpPct(Math.abs(kp[2] - kp[1]))} vs 25-26</em>` : ''}</div>`).join('')}</div>`;
+    const stk = cmpStacked(camps.map(j => ({ v: CMP_CAMPS[j], st: items.slice(0, 5).map(i => i.vals[j]), fr: X.m === 'tot' ? items[5].vals[j] : null, tot: kp[j] })).filter(r => r.tot != null), { tot: null });
+    h += `<div class="cx-lb">Cómo se reparte la pérdida</div>${cmpLegend(CMP_ST.slice(0, X.m === 'tot' ? 6 : 5).map((t, k) => [t, '--s' + k]))}${stk}<div class="cx-lb">Etapa por etapa</div>`;
+    cxOnlyStages = true;
+    first = 'Etapa'; note = `Promedio de ${X.vars.length ? X.vars.length + ' variedad(es) elegida(s)' : 'todas las variedades'} · ${X.m === 'tot' ? 'campo a frío 30 días' : 'campo a prefrío'}.`;
+  } else if (X.v === 'var') {
+    items = selV.map(v => ({ v, label: cmpTitle(v), short: cmpShort(v), vals: [0, 1, 2].map(j => cxVal(B.V[j][v], X.m)) })).filter(o => camps.some(j => o.vals[j] != null));
+    note = `${mName} · 2024-25 y 2025-26 son los valores de tu COMPARATIVO; 2026-27 se calcula en vivo.`;
+  } else {
+    const keys = [...new Set(Object.keys(B.Lt[2]).concat(Object.keys(B.Lt[1])))].filter(k => selV.includes(k.split('|')[0]));
+    items = keys.map(k => { const [v, l] = k.split('|'), a = B.Lt[1][k], b = B.Lt[2][k];
+      return { v, l, ref: true, n25: a && a.n, n26: b && b.n, label: cmpTitle(v) + ' · L' + l + ' (' + cmpTitle((b || a).f) + ')', short: cmpShort(v) + ' L' + l,
+        vals: [cxVal(B.V[0][v], X.m), cxVal(a, X.m), cxVal(b, X.m)] }; })
+      .filter(o => (!X.rep || (o.vals[1] != null && o.vals[2] != null)) && (o.vals[1] != null || o.vals[2] != null));
+    if (!X.c[1] || !X.c[2]) items = items.filter(o => camps.some(j => j > 0 && o.vals[j] != null));
+    first = 'Lote'; extra = true;
+    const comp = items.filter(o => o.vals[1] != null && o.vals[2] != null), up = comp.filter(o => o.vals[2] > o.vals[1]);
+    note = `${mName}${comp.length ? ` · <b>${up.length} de ${comp.length}</b> lotes que se repiten pierden más que en 2025-26` : ''} · <small>* 2024-25 no tiene lotes: es el valor de la variedad.</small>`;
+  }
+  if (X.v !== 'gen') {
+    const ord = { nom: (a, b) => B.order.indexOf(a.v) - B.order.indexOf(b.v) || (Number(a.l) || 0) - (Number(b.l) || 0),
+      val: (a, b) => (b.vals[2] ?? -1) - (a.vals[2] ?? -1) || (b.vals[1] ?? -1) - (a.vals[1] ?? -1),
+      dif: (a, b) => ((b.vals[2] ?? 0) - (b.vals[1] ?? b.vals[2] ?? 0)) - ((a.vals[2] ?? 0) - (a.vals[1] ?? a.vals[2] ?? 0)) };
+    items.sort(ord[X.ord] || ord.val);
+  }
+  h += `<p class="cmp-note">${note}${items.length > 4 ? '<span class="cmp-swipe"> · desliza → para ver todo</span>' : ''}</p>`;
+  h += camps.length ? cxChart(cxOnlyStages ? items.slice(0, 5) : items, camps) + cxTable(items, camps, first, extra) : '<p class="cmp-empty">Elige al menos una campaña.</p>';
+  box.innerHTML = h;
+
+  const re = () => { cxSave(); cxRender(box, B); };
+  box.querySelectorAll('[data-xv]').forEach(b => b.onclick = () => { X.v = b.dataset.xv; if (X.v === 'gen' && X.m !== 'tot') X.m = 'pk'; re(); });
+  box.querySelectorAll('[data-xc]').forEach(b => b.onclick = () => { X.c[+b.dataset.xc] = X.c[+b.dataset.xc] ? 0 : 1; re(); });
+  box.querySelectorAll('[data-xvar]').forEach(b => b.onclick = () => { const v = b.dataset.xvar; if (v === '*') X.vars = []; else X.vars = X.vars.includes(v) ? X.vars.filter(x => x !== v) : X.vars.concat(v); re(); });
+  box.querySelectorAll('[data-xclr]').forEach(b => b.onclick = () => { X.vars = []; re(); });
+  box.querySelectorAll('[data-xrep]').forEach(b => b.onclick = () => { X.rep = b.dataset.xrep === '1'; re(); });
+  const sm = box.querySelector('[data-xm]'); if (sm) sm.onchange = () => { X.m = sm.value; re(); };
+  const so = box.querySelector('[data-xo]'); if (so) so.onchange = () => { X.ord = so.value; re(); };
+}
+function cxInit(box, muestras, C, H24, H25) { if (box) cxRender(box, cxBase(muestras, C, H24, H25)); }
 
 function cmpHist(camp) {
   const rows = CMP_HIST.filter(h => h[0] === camp).map(h => {
@@ -916,13 +1098,13 @@ function compRender(el, muestras, opts) {
       ${top ? `<li>La variedad que más pierde es <b>${cmpEsc(cmpTitle(top.v))}</b> (${cmpPct(top.c.pk)}).</li>` : ''}
       ${withPrev.length ? `<li><b>${more.length} de ${withPrev.length}</b> variedades pierden más que el año pasado.</li>` : ''}
     </ul></section>`;
-    h += `<section class="cmp-card"><h3>¿Cuánto pierde cada variedad? <small>de campo a prefrío</small></h3><div class="cmp-leg"><span><i style="background:var(--c24)"></i>2024-25</span><span><i style="background:var(--c25)"></i>2025-26</span><span><i style="background:var(--c26)"></i>2026-27</span></div><p class="cmp-note"><b class="cmp-ru">▲</b> pierde más que el año pasado · <b class="cmp-gd">▼</b> pierde menos<span class="cmp-swipe"> · desliza → para ver todo</span></p>${cmpColsOne(camp.map(o => ({ label: cmpTitle(o.v), short: cmpShort(o.v), vals: [o.a && o.a.pk, o.b && o.b.pk, o.c && o.c.pk] })).sort((x, y) => (y.vals[2] || 0) - (x.vals[2] || 0)), { aria: 'Pérdida de campo a prefrío por variedad y campaña' })}</section>`;
-    h += `<section class="cmp-card"><h3>¿En qué etapa se pierde más? <small>promedio</small></h3><div class="cmp-leg"><span><i style="background:var(--c24)"></i>2024-25</span><span><i style="background:var(--c25)"></i>2025-26</span><span><i style="background:var(--c26)"></i>2026-27</span></div><p class="cmp-note"><b class="cmp-ru">▲</b> pierde más que el año pasado · <b class="cmp-gd">▼</b> pierde menos<span class="cmp-swipe"> · desliza → para ver todo</span></p>${cmpColsOne(['Recepción', 'Gasificado', 'Aire', 'CMP', 'Prefrío', 'Frío 30d'].map((t, k) => ({ label: t, vals: [stV(H24)[k], stV(H25)[k], stV(C)[k]] })), { aria: 'Pérdida por etapa y campaña' })}</section>`;
+    h += '<section class="cmp-card" id="cmpx"></section>';
   } else {
     const HH = sel === '2025-26' ? H25 : H24;
     h += heat(HH.rows, HH.avg, sel, 'de tu COMPARATIVO 2025');
   }
   el.innerHTML = h;
+  if (sel === 'ALL') cxInit(el.querySelector('#cmpx'), muestras, C, H24, H25);
   el.querySelectorAll('.cmp-seg .cmp-pill').forEach(b => b.addEventListener('click', () => { cmpSel = b.dataset.sel; try { localStorage.setItem('cmp_sel', cmpSel) } catch (e) {} compRender(el, muestras, Object.assign({}, opts, { sel: cmpSel })); }));
   if (opts.onOpen) el.querySelectorAll('.cmp-chip').forEach(b => b.addEventListener('click', () => opts.onOpen(b.dataset.id)));
 }
