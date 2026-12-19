@@ -1387,7 +1387,7 @@ const API_DEF='https://script.google.com/macros/s/AKfycbxvjJPPatEKdqCcgcV8A0b82H
 if(LS.get('ccp_api','')===API_OLD){LS.set('ccp_api',API_DEF);Object.keys(M).forEach(id=>Q[id]=true);saveLocal()} // pasa solo a la hoja nueva y sube lo de este equipo
 let API=LS.get('ccp_api','')||API_DEF, lastOk=LS.get('ccp_last','');
 if(!LS.get('ccp_fix_fechas',false)){for(const id in BASE){const m=M[id],b=BASE[id];if(m&&b&&b.fecha&&m.fecha&&m.fecha!==b.fecha&&addDays(m.fecha,1)===b.fecha){m.fecha=b.fecha;Q[id]=true}}saveLocal();LS.set('ccp_fix_fechas',true)} // corrige fechas que la hoja corrió un día
-if(!LS.get('ccp_api_init',false)){LS.set('ccp_api',API);Object.keys(M).forEach(id=>Q[id]=true);saveLocal();LS.set('ccp_api_init',true)} // primera vez: sube todo lo de este equipo
+if(!LS.get('ccp_api_init',false)){LS.set('ccp_api',API);LS.set('ccp_api_init',true)} // primera vez: solo baja de la hoja (no sube datos viejos)
 function pendCount(){return Object.keys(NEWM).length+new Set(LOG.filter(x=>!NEWM[x.id]).map(x=>x.id)).size}
 function setSync(){const n=new Set([...Object.keys(Q),...OPS.bm,...OPS.br.map(x=>x.split('_')[0]),...OPS.cl.map(x=>x.id.split('_')[0])]).size,el=$('sync');online=navigator.onLine;
   if(!API){const p=pendCount();el.classList.toggle('pend',p>0);el.classList.remove('off');$('syncTxt').textContent=p?p+' muestra'+(p>1?'s':'')+' sin exportar':'Todo exportado';return}
