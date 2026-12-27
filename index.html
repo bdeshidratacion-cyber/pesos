@@ -1647,6 +1647,37 @@ const TPL_S={"y": {"A": 145, "B": 146, "C": 147, "D": 22, "E": 21, "F": 21, "G":
 async function shareFile(blob,name){const file=new File([blob],name,{type:blob.type});
   if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError')return false}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}return true}
+/* Pestaña COMPARATIVO LOTE: mismas etapas y reglas del COMPARATIVO, por variedad + lote, 2025-26 junto a 2026-27 */
+function loteXml(){const G={},K=(v,l)=>vCanon(v)+'|'+String(l==null?'':l).trim().toUpperCase();
+  Object.values(M).forEach(m=>{if(!m.variedad||!m.racimos.length)return;const l=String(m.lote==null?'':m.lote).trim(),k=K(m.variedad,l),g=G[k]=G[k]||{v:vCanon(m.variedad),l,a:null,b:{}};const o=g.b[m.variedad]=g.b[m.variedad]||{v:m.variedad,f:new Set()};if(m.fundo)o.f.add(String(m.fundo).trim())});
+  CMP_LOTE25.forEach(x=>{const k=K(x[0],x[1]),g=G[k]=G[k]||{v:x[0],l:String(x[1]),a:null,b:{}};g.a={v:x[0],f:x[2]}});
+  const L=Object.values(G).sort((a,b)=>a.v.localeCompare(b.v)||a.l.localeCompare(b.l,'es',{numeric:true})),tiene=g=>Object.keys(g.b).length>0;
+  const H=['CAMPAÑA','VARIEDAD','FUNDO','LOTE','N° RACIMOS','% CAMPO A PACKING','% GASIFICADO','% AIRE FORZADO','% CMP 4h','% PREFRÍO','CAMPO A PREFRÍO','EN FRÍO 30 DÍAS 0ºC','% TOTAL','DIFERENCIA vs 2025-26','TIEMPO DE TRASLADO (h:mm)'];
+  let R=0,out='';const mg=[],nv=[];const S=(c,s,t)=>'<c r="'+c+R+'" s="'+s+'" t="inlineStr"><is><t>'+xesc(t)+'</t></is></c>',X=(c,s,f)=>'<c r="'+c+R+'" s="'+s+'"><f>'+xesc(f)+'</f></c>';
+  const row=(h,x)=>{out+='<row r="'+R+'"'+(h?' ht="'+h+'" customHeight="1"':'')+'>'+x+'</row>'};
+  const banda=(t,s,h)=>{R++;row(h,S('A',s,t)+'BCDEFGHIJKLMNO'.split('').map(c=>'<c r="'+c+R+'" s="'+s+'"/>').join(''));mg.push('A'+R+':O'+R)};
+  banda('COMPARATIVO DE DESHIDRATACIÓN POR LOTE',140,27.95);
+  R++;row(0,S('A',110,'DIFERENCIA = campo a prefrío de 2026-27 menos 2025-26, del mismo lote (▲ rojo pierde más, ▼ verde pierde menos). No incluye el frío, porque a 2026-27 todavía le falta. Celda vacía = aún no hay ese dato. TIEMPO DE TRASLADO = hora de llegada − hora de salida (2025-26 no lo tiene).'));
+  R++;row(50,H.map((h,i)=>S(cn(i),i>9&&i<14?112:111,h)).join(''));
+  const fila=(c26,o,g,ref)=>{R++;const q=c26?"'bd deshidratación'!":"'bd 2025-26'!",z=c26?3000:1732,rg=c=>q+'$'+c+'$2:$'+c+'$'+z;
+    const crit=c26?rg('E')+',$B'+R+','+rg('H')+','+(g.l===''?'"="':'$D'+R):rg('D')+',$B'+R+'&"*",'+rg('G')+',$D'+R;
+    let x=S('A',113,c26?'2026-27':'2025-26')+S('B',127,o.v)+S('C',127,c26?[...o.f].join(' / '):o.f)+(g.l===''?S('D',113,'SIN LOTE'):isNaN(g.l)?S('D',113,g.l):'<c r="D'+R+'" s="113"><v>'+Number(g.l)+'</v></c>');
+    x+=X('E',113,'COUNTIFS('+crit+')');
+    (c26?['U','V','W','X','Y']:['T','U','V','W','X']).forEach((c,i)=>{x+=X('FGHIJ'[i],128,'IFERROR(AVERAGEIFS('+rg(c)+','+crit+','+rg(c)+',">=0",'+rg(c)+',"<=0.05"),"")')});
+    x+=X('K',116,'IF(COUNT(F'+R+':J'+R+')<5,"",SUM(F'+R+':J'+R+'))');
+    const d20=c26?'Z':'Y',d30=c26?'P':'O',d40=c26?'S':'R';
+    x+=X('L',128,'IFERROR(AVERAGEIFS('+rg(d20)+','+crit+','+rg(d40)+',">0")+AVERAGEIFS('+rg(d30)+','+crit+','+rg(d40)+',">0"),"")');
+    x+=X('M',116,'IF(COUNT(F'+R+':J'+R+',L'+R+')=0,"",SUM(F'+R+':J'+R+',L'+R+'))');
+    x+=ref?X('N',205,'IF(AND(ISNUMBER(K'+R+'),ISNUMBER(K'+ref+')),K'+R+'-K'+ref+',"")'):'<c r="N'+R+'" s="113"/>';
+    x+=c26?X('O',207,'IFERROR(AVERAGEIFS('+rg('AK')+','+crit+'),"")'):'<c r="O'+R+'" s="113"/>';
+    if(c26)nv.push('A'+R+':N'+R);row(0,x);return R};
+  const n26=g=>Object.values(g.b).sort((a,b)=>a.v.localeCompare(b.v));
+  const s1=L.filter(g=>g.a&&tiene(g)),s2=L.filter(g=>!g.a),s3=L.filter(g=>!tiene(g));
+  if(s1.length){banda('MISMO LOTE EN LAS DOS CAMPAÑAS  ·  '+s1.length+' lotes',141,20.1);s1.forEach(g=>{const r=fila(false,g.a,g);n26(g).forEach(o=>fila(true,o,g,r))})}
+  if(s2.length){banda('LOTES SOLO EN 2026-27  ·  '+s2.length+' lotes',141,20.1);s2.forEach(g=>n26(g).forEach(o=>fila(true,o,g)))}
+  if(s3.length){banda('LOTES SOLO EN 2025-26  ·  '+s3.length+' lotes',141,20.1);s3.forEach(g=>fila(false,g.a,g))}
+  const W=[11,18,16,10,11,13,13,12,11,11,13,13,11,14,13];
+  return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF2F5597"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:O'+R+'"/><sheetViews><sheetView showGridLines="0" zoomScale="85" zoomScaleNormal="85" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>'+W.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+out+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>'+(nv.length?'<conditionalFormatting sqref="'+nv.map(m=>m.replace('N','M')).join(' ')+'"><cfRule type="expression" priority="1" dxfId="4"><formula>TRUE</formula></cfRule></conditionalFormatting><conditionalFormatting sqref="'+nv.map(m=>m.replace(/A(\d+):N\d+/,'O$1')).join(' ')+'"><cfRule type="expression" priority="4" dxfId="4"><formula>TRUE</formula></cfRule></conditionalFormatting><conditionalFormatting sqref="N4:N'+R+'"><cfRule type="expression" priority="2" dxfId="48"><formula>AND(ISNUMBER(N4),N4&gt;0)</formula></cfRule><cfRule type="expression" priority="3" dxfId="49"><formula>AND(ISNUMBER(N4),N4&lt;0)</formula></cfRule></conditionalFormatting>':'')+'<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/></worksheet>'}
 async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de Excel: abre la app una vez con señal');return}
   try{toast('Armando el Excel…');const res=await fetch('plantilla.xlsx');if(!res.ok)throw new Error('plantilla');const z=await JSZip.loadAsync(await res.arrayBuffer());
     const path='xl/worksheets/sheet1.xml';let sx=await z.file(path).async('string');
@@ -1670,9 +1701,10 @@ async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de
       const hf=t=>{if(!t)return null;const h=String(t).split(':').map(Number);return (h[0]*60+h[1])/1440};const sb=S['B']?' s="'+S['B']+'"':'';
       [['AH',m.salida],['AI',m.llegada]].forEach(([col,t])=>{const v=hf(t);c.push('<c r="'+col+R+'"'+sb+(v==null?'/>':'><v>'+v+'</v></c>'))});
       {const tv=m.temp===''||m.temp==null||isNaN(m.temp)?null:Number(m.temp);const sd=S['I']?' s="'+S['I']+'"':'';c.push('<c r="AJ'+R+'"'+sd+(tv==null?'/>':'><v>'+tv+'</v></c>'));}
+      c.push('<c r="AK'+R+'"'+sb+'><f>'+xesc(`IF(AND(ISNUMBER(AH${R}),ISNUMBER(AI${R})),IF(MOD(AI${R}-AH${R},1)>0.5,"REVISAR",MOD(AI${R}-AH${R},1)),"")`)+'</f></c>');
       out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
-    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJ]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AJ'+(rows.length+1)+'"/>');
-    z.file(path,sx);
+    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJK]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c><c r="AK1" '+hs+' t="inlineStr"><is><t>TIEMPO DE TRASLADO (Llegada − Salida)</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AK'+(rows.length+1)+'"/>');
+    z.file(path,sx);z.file('xl/worksheets/sheet4.xml',loteXml());
     let wb=await z.file('xl/workbook.xml').async('string');if(!/fullCalcOnLoad/.test(wb))wb=wb.replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"');z.file('xl/workbook.xml',wb);
     const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
     const d=new Date(),name='DESHIDRATACION_2026-2027_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx';
