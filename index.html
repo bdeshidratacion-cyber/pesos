@@ -1647,8 +1647,24 @@ const TPL_S={"y": {"A": 145, "B": 146, "C": 147, "D": 22, "E": 21, "F": 21, "G":
 async function shareFile(blob,name){const file=new File([blob],name,{type:blob.type});
   if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError')return false}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}return true}
+/* COMPARATIVO sin tope de variedades: agrega las filas que hagan falta en la tabla, en el resumen por proceso y en los datos del gráfico */
+const refMueve=(f,at,k)=>f.replace(/('[^']*'!|[A-Za-z_]+!)?(\$?[A-Z]{1,3}\$?)(\d+)(?::(\$?[A-Z]{1,3}\$?)(\d+))?(?![\d(A-Za-z])/g,(x,h,c,r,c2,r2)=>{if(h&&h!=='COMPARATIVO!')return x;const m=n=>+n>=at?+n+k:n;return (h||'')+c+m(r)+(c2?':'+c2+m(r2):'')});
+function filasMas(s,at,k){ // inserta k filas antes de 'at' y las llena copiando la fila at-1
+  if(k<=0)return s;const mv=n=>+n>=at?+n+k:+n;
+  s=s.replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(x,a,f,z)=>a+refMueve(f,at,k)+z).replace(/<formula>([^<]*)<\/formula>/g,(x,f)=>'<formula>'+refMueve(f,at,k)+'</formula>').replace(/ (sqref|ref)="([^"]*)"/g,(x,a,f)=>' '+a+'="'+refMueve(f,at,k)+'"')
+   .replace(/<row r="(\d+)"/g,(x,n)=>'<row r="'+mv(n)+'"').replace(/<c r="([A-Z]+)(\d+)"/g,(x,c,n)=>'<c r="'+c+mv(n)+'"');
+  const fila=n=>{const i=s.indexOf('<row r="'+n+'"');return [i,s.indexOf('</row>',i)+6]};const [i0,i1]=fila(at-1),mod=s.slice(i0,i1);let out='';
+  for(let d=1;d<=k+1;d++)out+=mod.replace(/<row r="\d+"/,'<row r="'+(at-1+d)+'"').replace(/<c r="([A-Z]+)\d+"/g,(x,c)=>'<c r="'+c+(at-1+d)+'"').replace(/ ref="([A-Z]+)\d+"/g,(x,c)=>' ref="'+c+(at-1+d)+'"')
+   .replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(x,a,f,z)=>a+f.replace(/('[^']*'!)?(\$?[A-Z]{1,3})(\d+)(?![\d(A-Za-z])/g,(y,h,c,n)=>h?y:c+(+n+d)).replace(/MATCH\(([1-9]\d*),/g,(y,n)=>'MATCH('+(+n+d)+',').replace(/(SMALL\([^,]*,)(\d+)/g,(y,b,n)=>b+(+n+d))+z);
+  const [,j1]=fila(at+k);return s.slice(0,i1)+out+s.slice(j1)}
+async function comparativoSinTope(z,nFilas){const P='xl/worksheets/sheet2.xml',C='xl/charts/chart',fijas=['TIMPSON','ALLISON','SUGRA 49','SUGRA 53','SUGRA 57','COTTON CANDY','CANDY HEARTS','RED GLOBE','APPLAUSE','BEBOP','SABLE SEEDLESS','AUTUMN CRISP'];
+  const vs=new Set(Object.values(M).filter(m=>m.racimos.length&&m.variedad).map(m=>String(m.variedad).toUpperCase())),N=vs.size,ex=[...vs].filter(v=>!fijas.includes(v)).length;
+  let s=await z.file(P).async('string');const pasos=[[109,Math.max(0,ex-4)],[62,Math.max(0,N+2-15)],[20,Math.max(0,N+2-15)]];
+  pasos.forEach(([at,k])=>{s=filasMas(s,at,k)});const tope=Math.max(3000,nFilas+1500);s=s.replace(/\$3000\b/g,'$'+tope);z.file(P,s);
+  for(const n of [1,2]){let c=await z.file(C+n+'.xml').async('string');pasos.forEach(([at,k])=>{if(k)c=c.replace(/(<(?:c:)?f>)([^<]*)(<\/)/g,(x,a,f,b)=>a+refMueve(f,at,k)+b)});z.file(C+n+'.xml',c)}
+  return tope}
 /* Pestaña COMPARATIVO LOTE: mismas etapas y reglas del COMPARATIVO, por variedad + lote, 2025-26 junto a 2026-27 */
-function loteXml(){const G={},K=(v,l)=>vCanon(v)+'|'+String(l==null?'':l).trim().toUpperCase();
+function loteXml(tope){const G={},K=(v,l)=>vCanon(v)+'|'+String(l==null?'':l).trim().toUpperCase();
   Object.values(M).forEach(m=>{if(!m.variedad||!m.racimos.length)return;const l=String(m.lote==null?'':m.lote).trim(),k=K(m.variedad,l),g=G[k]=G[k]||{v:vCanon(m.variedad),l,a:null,b:{}};const o=g.b[m.variedad]=g.b[m.variedad]||{v:m.variedad,f:new Set()};if(m.fundo)o.f.add(String(m.fundo).trim())});
   CMP_LOTE25.forEach(x=>{const k=K(x[0],x[1]),g=G[k]=G[k]||{v:x[0],l:String(x[1]),a:null,b:{}};g.a={v:x[0],f:x[2]}});
   const L=Object.values(G).sort((a,b)=>a.v.localeCompare(b.v)||a.l.localeCompare(b.l,'es',{numeric:true})),tiene=g=>Object.keys(g.b).length>0;
@@ -1659,7 +1675,7 @@ function loteXml(){const G={},K=(v,l)=>vCanon(v)+'|'+String(l==null?'':l).trim()
   banda('COMPARATIVO DE DESHIDRATACIÓN POR LOTE',140,27.95);
   R++;row(0,S('A',110,'DIFERENCIA = campo a prefrío de 2026-27 menos 2025-26, del mismo lote (▲ rojo pierde más, ▼ verde pierde menos). No incluye el frío, porque a 2026-27 todavía le falta. Celda vacía = aún no hay ese dato. TIEMPO DE TRASLADO = hora de llegada − hora de salida (2025-26 no lo tiene).'));
   R++;row(50,H.map((h,i)=>S(cn(i),i>9&&i<14?112:111,h)).join(''));
-  const fila=(c26,o,g,ref)=>{R++;const q=c26?"'bd deshidratación'!":"'bd 2025-26'!",z=c26?3000:1732,rg=c=>q+'$'+c+'$2:$'+c+'$'+z;
+  const fila=(c26,o,g,ref)=>{R++;const q=c26?"'bd deshidratación'!":"'bd 2025-26'!",z=c26?tope:1732,rg=c=>q+'$'+c+'$2:$'+c+'$'+z;
     const crit=c26?rg('E')+',$B'+R+','+rg('H')+','+(g.l===''?'"="':'$D'+R):rg('D')+',$B'+R+'&"*",'+rg('G')+',$D'+R;
     let x=S('A',113,c26?'2026-27':'2025-26')+S('B',127,o.v)+S('C',127,c26?[...o.f].join(' / '):o.f)+(g.l===''?S('D',113,'SIN LOTE'):isNaN(g.l)?S('D',113,g.l):'<c r="D'+R+'" s="113"><v>'+Number(g.l)+'</v></c>');
     x+=X('E',113,'COUNTIFS('+crit+')');
@@ -1704,7 +1720,7 @@ async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de
       c.push('<c r="AK'+R+'"'+sb+'><f>'+xesc(`IF(AND(ISNUMBER(AH${R}),ISNUMBER(AI${R})),IF(MOD(AI${R}-AH${R},1)>0.5,"REVISAR",MOD(AI${R}-AH${R},1)),"")`)+'</f></c>');
       out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
     sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJK]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c><c r="AK1" '+hs+' t="inlineStr"><is><t>TIEMPO DE TRASLADO (Llegada − Salida)</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AK'+(rows.length+1)+'"/>');
-    z.file(path,sx);z.file('xl/worksheets/sheet4.xml',loteXml());
+    z.file(path,sx);z.file('xl/worksheets/sheet4.xml',loteXml(await comparativoSinTope(z,rows.length)));
     let wb=await z.file('xl/workbook.xml').async('string');if(!/fullCalcOnLoad/.test(wb))wb=wb.replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"');z.file('xl/workbook.xml',wb);
     const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
     const d=new Date(),name='DESHIDRATACION_2026-2027_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx';
