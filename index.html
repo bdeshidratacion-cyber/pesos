@@ -1403,7 +1403,7 @@ let BS=LS.get('ccp_base',{}),needRender=false;
 const CAMPOS=['fecha','hora','salida','llegada','temp','packing','variedad','turno','fundo','lote','obs'];
 const clon=x=>JSON.parse(JSON.stringify(x));
 const igual=(a,b)=>String(a==null?'':a).trim()===String(b==null?'':b).trim();
-const misma=(a,b)=>['fecha','variedad','fundo','lote'].every(k=>igual(a[k],b[k]));
+const misma=(a,b)=>vKey(a.variedad)===vKey(b.variedad)&&['fecha','fundo','lote'].every(k=>igual(a[k],b[k]));
 const choca=(id,rem)=>!!(NEWM[id]&&!BS[id]&&rem[id]&&M[id]&&!misma(M[id],rem[id]));
 function unir(id,loc,rem){const b=BS[id];const out=Object.assign({},rem,loc,{racimos:[]});
   const tocado=new Set(LOG.filter(x=>x.id===id&&x.k>=0).map(x=>x.r+'|'+x.k));const lleno=Q[id]==='fill';
@@ -1426,7 +1426,7 @@ function merge(rem){rem=rem||{};if(!Object.keys(rem).length&&Object.keys(M).filt
   const nm=Object.assign({},rem);OPS.bm.forEach(id=>{if(!Q[id])delete nm[id]});
   OPS.br.forEach(rid=>{const mid=rid.split('_')[0],r=rid.slice(mid.length+1);if(nm[mid]&&!Q[mid])nm[mid].racimos=nm[mid].racimos.filter(x=>x.r!==r)});
   for(const id in Q)if(M[id])nm[id]=rem[id]&&!choca(id,rem)?unir(id,M[id],rem[id]):M[id];
-  for(const id in Q)if(choca(id,rem))delete rem[id];BS=clon(rem);LS.set('ccp_base',BS);M=nm;saveLocal();pinta()}
+  for(const id in Q)if(choca(id,rem))delete rem[id];BS=clon(rem);LS.set('ccp_base',BS);M=nm;unificaVar();saveLocal();pinta()}
 async function call(body){const r=await fetch(API,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{method:'GET'});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
 let bajando=false;
@@ -1548,8 +1548,14 @@ function fillLists(){const pk=$('nPack');if(!pk.options.length)PACKS.forEach(p=>
   const vs=[...new Set(VARS.concat(Object.values(M).map(m=>m.variedad).filter(Boolean)))].sort();const dv=$('dlVar');dv.textContent='';vs.forEach(v=>{const o=document.createElement('option');o.value=v;dv.appendChild(o)});
   const fs=[...new Set(FUNDOS.concat(Object.values(M).map(m=>m.fundo).filter(Boolean)))].sort();const df=$('dlFundo');df.textContent='';fs.forEach(v=>{const o=document.createElement('option');o.value=v;df.appendChild(o)})}
 const vCanon=v=>String(v||'').toUpperCase().trim().replace(/([A-Z])(\d)/g,'$1 $2').replace(/\s+/g,' ');
+/* Misma variedad escrita con o sin separación (ARD46 = ARD 46, COTTONCANDY = COTTON CANDY): se unifica sola. Letras o números distintos NO se juntan. */
+const vKey=v=>String(v||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
+function vMapa(){const o={};VARS.concat(CMP_LOTE25.map(x=>x[0])).forEach(v=>{o[vKey(v)]=vCanon(v)});const fijo=new Set(Object.keys(o));
+  Object.values(M).forEach(m=>{const k=vKey(m.variedad),c=vCanon(m.variedad);if(!k||fijo.has(k))return;const a=o[k],n=x=>x.split(' ').length;if(!a||n(c)>n(a)||(n(c)===n(a)&&c<a))o[k]=c});return o}
+const vUni=v=>vMapa()[vKey(v)]||vCanon(v);
+function unificaVar(){const o=vMapa();for(const id in M){const c=o[vKey(M[id].variedad)];if(c&&c!==M[id].variedad)M[id].variedad=c}}
 const vistaG=()=>{const o={};for(const id in M)o[id]=Object.assign({},M[id],{variedad:vCanon(M[id].variedad)});return o}; // solo para los gráficos: no cambia los datos
-function saveNueva(){if(editId)return saveEdit();const n=parseInt($('nN').value),nr=Math.min(40,Math.max(0,parseInt($('nR').value)||0));const v=vCanon($('nVar').value);
+function saveNueva(){if(editId)return saveEdit();const n=parseInt($('nN').value),nr=Math.min(40,Math.max(0,parseInt($('nR').value)||0));const v=vUni($('nVar').value);
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}if(!$('nFecha').value){toast('Falta la fecha');return}
   const id='m'+n;if(M[id]){toast('Ya existe la muestra #'+n);return}
   M[id]={n,fecha:$('nFecha').value,hora:$('nHora').value,salida:$('nSal').value,llegada:$('nLle').value,temp:(v=>v===''?'':Number(v))(($('nTemp').value||'').trim().replace(',','.')),packing:$('nPack').value,variedad:v,turno:$('nTurno').value,fundo:$('nFundo').value.trim().toUpperCase(),lote:$('nLote').value.trim(),obs:$('nObs').value.trim(),
@@ -1759,7 +1765,7 @@ async function importar(f){if(!window.JSZip){toast('Falta el lector de Excel: ab
       f.racimos.forEach(fr=>{let rc=m.racimos.find(x=>x.r===fr.r);if(!rc){rc={r:fr.r,w:Array(9).fill(null)};m.racimos.push(rc);toc.add(id)}
         fr.w.forEach((v,k)=>{if(v==null)return;const old=num(rc.w[k]);if(old===v||(old!=null&&!pisar))return;
           rc.w[k]=v;nW++;toc.add(id);if(!fromMaster&&!NEWM[id])LOG.push({id,r:fr.r,k,v,t:now})})})}
-    if(API)toc.forEach(id=>Q[id]=true);
+    if(API)toc.forEach(id=>Q[id]=true);unificaVar();
     saveLog();saveLocal();setSync();
     toast(fromMaster?('Tu Excel: '+cnt+' muestras · '+nNew+' nuevas aquí · '+nW+' pesos al día'):('Del celular: '+nNew+' muestras nuevas · '+nW+' pesos cargados'));renderAll();setSync()}catch(e){toast('No pude leer ese archivo. Debe ser .xlsx')}}
 $('fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importar(f);e.target.value=''});
@@ -1774,7 +1780,7 @@ function renderEditRac(){const box=$('eRac');box.textContent='';const m=editId&&
     const sm=document.createElement('small');sm.textContent=' '+r.w.filter(v=>num(v)!=null).length+' pesos';l.append(inp,sm);
     const del=document.createElement('button');del.type='button';del.textContent='Quitar';del.onclick=()=>{if(del.dataset.ok){m.racimos.forEach((rr,ii)=>{const e=$('er_'+ii);if(e)rr._nr=e.value});m.racimos.splice(i,1);{const rid=editId+'_'+r.r;opAdd('br',rid);opDel('cl',x=>x.id===rid)}LOG.push({id:editId,r:r.r,k:-1,v:null,t:Date.now()});saveLog();if(API)Q[editId]=true;saveLocal();renderEditRac();toast(r.r+' quitado')}else{del.dataset.ok=1;del.textContent='¿Seguro? toca otra vez'}};
     row.append(l,del);box.appendChild(row)})}
-function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt($('nN').value);const v=$('nVar').value.trim().toUpperCase();
+function saveEdit(){const m=M[editId];if(!m){editId=null;return}const n=parseInt($('nN').value);const v=vUni($('nVar').value);
   if(!n){toast('Falta el N° de muestra');return}if(!v){toast('Falta la variedad');return}
   {const ns=m.racimos.map(r=>{const e=[...document.querySelectorAll('#eRac input')].find(x=>x.dataset.r===r.r);return (e&&e.value.trim()||r.r).toUpperCase()}),dup=ns.find((x,i)=>ns.indexOf(x)!==i);if(dup&&ns.some((x,i)=>x!==m.racimos[i].r)){toast('El racimo '+dup+' está repetido. Usa otro número.',5000);return}}
   let id=editId;const nid='m'+n;if(nid!==editId){if(M[nid]){toast('Ya existe la muestra #'+n);return}const local=NEWM[editId]&&!BS[editId];M[nid]=m;delete M[editId];if(BOL[editId]!=null){BOL[nid]=BOL[editId];delete BOL[editId];LS.set('ccp_bolsa',BOL)}if(NEWM[editId]){delete NEWM[editId];NEWM[nid]=true}else NEWM[nid]=true;LOG.forEach(x=>{if(x.id===editId)x.id=nid});if(Q[editId]){delete Q[editId]}{if(!local)opAdd('bm',editId);opDel('br',x=>x.startsWith(editId+'_'));opDel('cl',x=>x.id.startsWith(editId+'_'))}id=nid}
@@ -1788,7 +1794,7 @@ $('bDelM').onclick=()=>{const b=$('bDelM'),id=editId,m=M[id];if(!m)return;if(!b.
   saveLocal();editId=null;curM='';LS.set('ccp_curM','');['nFecha','nN','nLote','nObs','nSal','nLle','nTemp'].forEach(x=>$(x).value='');toast('Muestra #'+m.n+' eliminada'+(API?' · toca Subir para borrarla de la hoja':''));show('pesar');setSync()};
 $('bGuardar').onclick=()=>{if(view==='pesar')savePesar();else if(view==='nueva')saveNueva()};
 function renderAll(){if(view==='pesar')renderPesar();else if(view==='nueva'){fillLists();prepNueva();renderEditRac();tSync()}else if(view==='pend')renderPend();else if(view==='comp')compRender($('v-comp'),vistaG(),{clickable:true,onOpen:id=>{curM=id;LS.set('ccp_curM',id);curE=null;show('pesar')}});else renderExp()}
-renderAll();setSync();if(API&&navigator.onLine)bajar(); // al abrir solo baja y une; nunca sube
+unificaVar();renderAll();setSync();if(API&&navigator.onLine)bajar(); // al abrir solo baja y une; nunca sube
 </script>
 
 </body></html>
