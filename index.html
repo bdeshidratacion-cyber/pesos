@@ -1664,42 +1664,33 @@ function filasMas(s,at,k){ // inserta k filas antes de 'at' y las llena copiando
    .replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(x,a,f,z)=>a+f.replace(/('[^']*'!)?(\$?[A-Z]{1,3})(\d+)(?![\d(A-Za-z])/g,(y,h,c,n)=>h?y:c+(+n+d)).replace(/MATCH\(([1-9]\d*),/g,(y,n)=>'MATCH('+(+n+d)+',').replace(/(SMALL\([^,]*,)(\d+)/g,(y,b,n)=>b+(+n+d))+z);
   const [,j1]=fila(at+k);return s.slice(0,i1)+out+s.slice(j1)}
 async function comparativoSinTope(z,nFilas){const P='xl/worksheets/sheet2.xml',C='xl/charts/chart',fijas=['TIMPSON','ALLISON','SUGRA 49','SUGRA 53','SUGRA 57','COTTON CANDY','CANDY HEARTS','RED GLOBE','APPLAUSE','BEBOP','SABLE SEEDLESS','AUTUMN CRISP'];
-  const vs=new Set(Object.values(M).filter(m=>m.racimos.length&&m.variedad).map(m=>String(m.variedad).toUpperCase())),N=vs.size,ex=[...vs].filter(v=>!fijas.includes(v)).length;
-  let s=await z.file(P).async('string');const pasos=[[109,Math.max(0,ex-4)],[62,Math.max(0,N+2-15)],[20,Math.max(0,N+2-15)]];
-  pasos.forEach(([at,k])=>{s=filasMas(s,at,k)});const tope=Math.max(3000,nFilas+1500);s=s.replace(/\$3000\b/g,'$'+tope);z.file(P,s);
-  for(const n of [1,2]){let c=await z.file(C+n+'.xml').async('string');pasos.forEach(([at,k])=>{if(k)c=c.replace(/(<(?:c:)?f>)([^<]*)(<\/)/g,(x,a,f,b)=>a+refMueve(f,at,k)+b)});z.file(C+n+'.xml',c)}
-  return tope}
-/* Pestaña COMPARATIVO LOTE: mismas etapas y reglas del COMPARATIVO, por variedad + lote, 2025-26 junto a 2026-27 */
-function loteXml(tope){const G={},K=(v,l)=>vCanon(v)+'|'+String(l==null?'':l).trim().toUpperCase();
-  Object.values(M).forEach(m=>{if(!m.variedad||!m.racimos.length)return;const l=String(m.lote==null?'':m.lote).trim(),k=K(m.variedad,l),g=G[k]=G[k]||{v:vCanon(m.variedad),l,a:null,b:{}};const o=g.b[m.variedad]=g.b[m.variedad]||{v:m.variedad,f:new Set()};if(m.fundo)o.f.add(String(m.fundo).trim())});
-  CMP_LOTE25.forEach(x=>{const k=K(x[0],x[1]),g=G[k]=G[k]||{v:x[0],l:String(x[1]),a:null,b:{}};g.a={v:x[0],f:x[2]}});
-  const L=Object.values(G).sort((a,b)=>a.v.localeCompare(b.v)||a.l.localeCompare(b.l,'es',{numeric:true})),tiene=g=>Object.keys(g.b).length>0;
-  const H=['CAMPAÑA','VARIEDAD','FUNDO','LOTE','N° RACIMOS','% CAMPO A PACKING','% GASIFICADO','% AIRE FORZADO','% CMP 4h','% PREFRÍO','CAMPO A PREFRÍO','EN FRÍO 30 DÍAS 0ºC','% TOTAL','DIFERENCIA vs 2025-26','TIEMPO DE TRASLADO (h:mm)'];
-  let R=0,out='';const mg=[],nv=[];const S=(c,s,t)=>'<c r="'+c+R+'" s="'+s+'" t="inlineStr"><is><t>'+xesc(t)+'</t></is></c>',X=(c,s,f)=>'<c r="'+c+R+'" s="'+s+'"><f>'+xesc(f)+'</f></c>';
-  const row=(h,x)=>{out+='<row r="'+R+'"'+(h?' ht="'+h+'" customHeight="1"':'')+'>'+x+'</row>'};
-  const banda=(t,s,h)=>{R++;row(h,S('A',s,t)+'BCDEFGHIJKLMNO'.split('').map(c=>'<c r="'+c+R+'" s="'+s+'"/>').join(''));mg.push('A'+R+':O'+R)};
-  banda('COMPARATIVO DE DESHIDRATACIÓN POR LOTE',140,27.95);
-  R++;row(0,S('A',110,'DIFERENCIA = campo a prefrío de 2026-27 menos 2025-26, del mismo lote (▲ rojo pierde más, ▼ verde pierde menos). No incluye el frío, porque a 2026-27 todavía le falta. Celda vacía = aún no hay ese dato. TIEMPO DE TRASLADO = hora de llegada − hora de salida (2025-26 no lo tiene).'));
-  R++;row(50,H.map((h,i)=>S(cn(i),i>9&&i<14?112:111,h)).join(''));
-  const fila=(c26,o,g,ref)=>{R++;const q=c26?"'bd deshidratación'!":"'bd 2025-26'!",z=c26?tope:1732,rg=c=>q+'$'+c+'$2:$'+c+'$'+z;
-    const crit=c26?rg('E')+',$B'+R+','+rg('H')+','+(g.l===''?'"="':'$D'+R):rg('D')+',$B'+R+'&"*",'+rg('G')+',$D'+R;
-    let x=S('A',113,c26?'2026-27':'2025-26')+S('B',127,o.v)+S('C',127,c26?[...o.f].join(' / '):o.f)+(g.l===''?S('D',113,'SIN LOTE'):isNaN(g.l)?S('D',113,g.l):'<c r="D'+R+'" s="113"><v>'+Number(g.l)+'</v></c>');
-    x+=X('E',113,'COUNTIFS('+crit+')');
-    (c26?['U','V','W','X','Y']:['T','U','V','W','X']).forEach((c,i)=>{x+=X('FGHIJ'[i],128,'IFERROR(AVERAGEIFS('+rg(c)+','+crit+','+rg(c)+',">=0",'+rg(c)+',"<=0.05"),"")')});
-    x+=X('K',116,'IF(COUNT(F'+R+':J'+R+')<5,"",SUM(F'+R+':J'+R+'))');
+  let s=await z.file(P).async('string');const tope=Math.max(3000,nFilas+1500);
+  // variedades en el orden de la bd, cada una con sus lotes
+  const V=new Map();Object.values(M).filter(m=>m.racimos.length&&m.variedad).sort((a,b)=>a.n-b.n).forEach(m=>{const v=String(m.variedad).toUpperCase();if(!V.has(v))V.set(v,new Set());V.get(v).add(String(m.lote==null?'':m.lote).trim())});
+  const orden=x=>[...x].sort((a,b)=>(a==='')-(b==='')||String(a).localeCompare(String(b),'es',{numeric:true}));
+  const toma=r=>{const i=s.indexOf('<row r="'+r+'"');return s.slice(i,s.indexOf('</row>',i)+6)};
+  const t26=toma(6),t25=[];for(let r=24;r<=34;r++)t25.push(toma(r));
+  const N=V.size,ex=[...V.keys()].filter(v=>!fijas.includes(v)).length;let n1=0;V.forEach(l=>n1+=l.size+1);const n2=11+CMP_LOTE25.length;
+  const k1=Math.max(0,n1-15),k2=n2-11,camp=45+k1+k2;const pasos=[[109,Math.max(0,ex-4)],[62,Math.max(0,N+2-15)],[34,k2],[20,k1]];
+  pasos.forEach(([at,k])=>{s=filasMas(s,at,k)});
+  const S=(c,R,st,x)=>'<c r="'+c+R+'" s="'+st+'" t="inlineStr"><is><t>'+xesc(x)+'</t></is></c>',X=(c,R,st,f)=>'<c r="'+c+R+'" s="'+st+'"><f>'+xesc(f)+'</f></c>';
+  const ad=R=>X('AD',R,125,'IF(AND($A'+R+'=$B$'+camp+',ISNUMBER($K'+R+'),$D'+R+'="TOTAL"),ROW(),"")');
+  const total=(x,r,R)=>x.replace(/<c r="AD\d+".*?<\/c>/,'').replace('<row r="'+r+'"','<row r="'+R+'"').replace(/<c r="([A-Z]+)\d+"/g,(y,c)=>'<c r="'+c+R+'"').replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(y,a,f,b)=>a+f.replace(/('[^']*'!)?(\$?[A-Z]{1,2})(\d+)(?![\d(A-Za-z])/g,(q,h,c,n)=>h||+n!==r?q:c+R)+b).replace('</row>',ad(R)+'</row>');
+  const lote=(c26,v,l,R)=>{const q=c26?"'bd deshidratación'!":"'bd 2025-26'!",fin=c26?3000:1732,rg=c=>q+'$'+c+'$2:$'+c+'$'+fin,L=l===''?'"="':'$D'+R;
+    const crit=c26?rg('E')+',$B'+R+','+rg('H')+','+L:rg('D')+',$B'+R+'&"*",'+rg('G')+','+L;
+    let x='<row r="'+R+'" outlineLevel="1">'+S('A',R,113,c26?'2026-27':'2025-26')+S('B',R,127,v)+X('C',R,113,'COUNTIFS('+crit+')')+(l===''?S('D',R,113,'SIN LOTE'):isNaN(l)?S('D',R,113,l):'<c r="D'+R+'" s="113"><v>'+Number(l)+'</v></c>');
+    (c26?['U','V','W','X','Y']:['T','U','V','W','X']).forEach((c,i)=>{x+=X('EFGHI'[i],R,128,'IFERROR(AVERAGEIFS('+rg(c)+','+crit+','+rg(c)+',">=0",'+rg(c)+',"<=0.05"),"")')});
     const d20=c26?'Z':'Y',d30=c26?'P':'O',d40=c26?'S':'R';
-    x+=X('L',128,'IFERROR(AVERAGEIFS('+rg(d20)+','+crit+','+rg(d40)+',">0")+AVERAGEIFS('+rg(d30)+','+crit+','+rg(d40)+',">0"),"")');
-    x+=X('M',116,'IF(COUNT(F'+R+':J'+R+',L'+R+')=0,"",SUM(F'+R+':J'+R+',L'+R+'))');
-    x+=ref?X('N',205,'IF(AND(ISNUMBER(K'+R+'),ISNUMBER(K'+ref+')),K'+R+'-K'+ref+',"")'):'<c r="N'+R+'" s="113"/>';
-    x+=c26?X('O',207,'IFERROR(AVERAGEIFS('+rg('AK')+','+crit+'),"")'):'<c r="O'+R+'" s="113"/>';
-    if(c26)nv.push('A'+R+':N'+R);row(0,x);return R};
-  const n26=g=>Object.values(g.b).sort((a,b)=>a.v.localeCompare(b.v));
-  const s1=L.filter(g=>g.a&&tiene(g)),s2=L.filter(g=>!g.a),s3=L.filter(g=>!tiene(g));
-  if(s1.length){banda('MISMO LOTE EN LAS DOS CAMPAÑAS  ·  '+s1.length+' lotes',141,20.1);s1.forEach(g=>{const r=fila(false,g.a,g);n26(g).forEach(o=>fila(true,o,g,r))})}
-  if(s2.length){banda('LOTES SOLO EN 2026-27  ·  '+s2.length+' lotes',141,20.1);s2.forEach(g=>n26(g).forEach(o=>fila(true,o,g)))}
-  if(s3.length){banda('LOTES SOLO EN 2025-26  ·  '+s3.length+' lotes',141,20.1);s3.forEach(g=>fila(false,g.a,g))}
-  const W=[11,18,16,10,11,13,13,12,11,11,13,13,11,14,13];
-  return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF2F5597"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:O'+R+'"/><sheetViews><sheetView showGridLines="0" zoomScale="85" zoomScaleNormal="85" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>'+W.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+out+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>'+(nv.length?'<conditionalFormatting sqref="'+nv.map(m=>m.replace('N','M')).join(' ')+'"><cfRule type="expression" priority="1" dxfId="4"><formula>TRUE</formula></cfRule></conditionalFormatting><conditionalFormatting sqref="'+nv.map(m=>m.replace(/A(\d+):N\d+/,'O$1')).join(' ')+'"><cfRule type="expression" priority="4" dxfId="4"><formula>TRUE</formula></cfRule></conditionalFormatting><conditionalFormatting sqref="N4:N'+R+'"><cfRule type="expression" priority="2" dxfId="48"><formula>AND(ISNUMBER(N4),N4&gt;0)</formula></cfRule><cfRule type="expression" priority="3" dxfId="49"><formula>AND(ISNUMBER(N4),N4&lt;0)</formula></cfRule></conditionalFormatting>':'')+'<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/></worksheet>'}
+    x+=X('J',R,128,'IFERROR(AVERAGEIFS('+rg(d20)+','+crit+','+rg(d40)+',">0")+AVERAGEIFS('+rg(d30)+','+crit+','+rg(d40)+',">0"),"")')+X('K',R,116,'IF(COUNT(E'+R+':J'+R+')=0,"",SUM(E'+R+':J'+R+'))');
+    if(c26)x+=X('L',R,207,'IFERROR(AVERAGEIFS('+rg('AK')+','+crit+'),"")')+X('M',R,209,'IFERROR(AVERAGEIFS('+rg('AJ')+','+crit+'),"")');
+    return x+'</row>'};
+  const pon=(r,n,xml)=>{const i=s.indexOf('<row r="'+r+'"'),j=s.indexOf('<row r="'+(r+n)+'"');s=s.slice(0,i)+xml+s.slice(j)};
+  let R=6,o='';V.forEach((ls,v)=>{orden(ls).forEach(l=>{o+=lote(true,v,l,R);R++});o+=total(t26,6,R).replace(/<c r="B\d+".*?<\/c>/,()=>S('B',R,131,v)).replace(/<c r="D\d+" s="130"\/>/,()=>S('D',R,130,'TOTAL'));R++});
+  while(R<21+k1){o+='<row r="'+R+'"></row>';R++}pon(6,15+k1,o);
+  R=24+k1;o='';t25.forEach((x,i)=>{const v=x.match(/<c r="B\d+"[^>]*><is><t>([^<]*)/)[1];orden(new Set(CMP_LOTE25.filter(y=>vKey(y[0])===vKey(v)).map(y=>String(y[1])))).forEach(l=>{o+=lote(false,v,l,R);R++});o+=total(x,24+i,R);R++});
+  if(R!==24+k1+n2)throw new Error('lotes 2025-26');pon(24+k1,n2,o);
+  s=s.replace(/\$3000\b/g,'$'+tope);z.file(P,s);
+  for(const n of [1,2]){let c=await z.file(C+n+'.xml').async('string');pasos.forEach(([at,k])=>{if(k)c=c.replace(/(<(?:c:)?f>)([^<]*)(<\/)/g,(x,a,f,b)=>a+refMueve(f,at,k)+b)});z.file(C+n+'.xml',c)}}
 async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de Excel: abre la app una vez con señal');return}
   try{toast('Armando el Excel…');const res=await fetch('plantilla.xlsx');if(!res.ok)throw new Error('plantilla');const z=await JSZip.loadAsync(await res.arrayBuffer());
     const path='xl/worksheets/sheet1.xml';let sx=await z.file(path).async('string');
@@ -1725,8 +1716,8 @@ async function exportarCompleto(){if(!window.JSZip){toast('Falta el generador de
       {const tv=m.temp===''||m.temp==null||isNaN(m.temp)?null:Number(m.temp);const sd=S['I']?' s="'+S['I']+'"':'';c.push('<c r="AJ'+R+'"'+sd+(tv==null?'/>':'><v>'+tv+'</v></c>'));}
       c.push('<c r="AK'+R+'"'+sb+'><f>'+xesc(`IF(AND(ISNUMBER(AH${R}),ISNUMBER(AI${R})),IF(MOD(AI${R}-AH${R},1)>0.5,"REVISAR",MOD(AI${R}-AH${R},1)),"")`)+'</f></c>');
       out+='<row r="'+R+'" '+(o.first?TPL_S.ry:TPL_S.rp)+'>'+c.join('')+'</row>'});
-    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJK]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c><c r="AK1" '+hs+' t="inlineStr"><is><t>TIEMPO DE TRASLADO (Llegada − Salida)</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AK'+(rows.length+1)+'"/>');
-    z.file(path,sx);z.file('xl/worksheets/sheet4.xml',loteXml(await comparativoSinTope(z,rows.length)));
+    sx=sx.replace(/(<row r="1"[^>]*>[\s\S]*?<\/row>)[\s\S]*?<\/sheetData>/,(x,h)=>{{const hs=(h.match(/<c r="AF1"[^>]*?(s="\d+")/)||[])[1]||'';h=h.replace(/<c r="A[HIJK]1"[^>]*?(\/>|>[\s\S]*?<\/c>)/g,'').replace(/<\/row>$/,'<c r="AH1" '+hs+' t="inlineStr"><is><t>HORA DE SALIDA</t></is></c><c r="AI1" '+hs+' t="inlineStr"><is><t>HORA DE LLEGADA</t></is></c><c r="AJ1" '+hs+' t="inlineStr"><is><t>TEMPERATURA DE BAYA</t></is></c><c r="AK1" '+hs+' t="inlineStr"><is><t>TIEMPO TRANSCURRIDO (Llegada − Salida)</t></is></c></row>')}return h+out+'</sheetData>'}).replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="A1:AK'+(rows.length+1)+'"/>');
+    z.file(path,sx);await comparativoSinTope(z,rows.length);
     let wb=await z.file('xl/workbook.xml').async('string');if(!/fullCalcOnLoad/.test(wb))wb=wb.replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"');z.file('xl/workbook.xml',wb);
     const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
     const d=new Date(),name='DESHIDRATACION_2026-2027_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx';
